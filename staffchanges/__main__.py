@@ -30,7 +30,7 @@ def show(plan):
             if key == "userAccountControl":
                 print("    sign-in: " + ("switched off" if int(new) & 2 else "switched on"))
             else:
-                print(f"    {key}: {old or '(empty)'} -> {new or '(empty)'}")
+                print(f"    {key}: {short(old)} -> {short(new)}")
         for g in a["remove"]:
             print(f"    leaves  {g}")
         for g in a["add"]:
@@ -45,6 +45,11 @@ def show(plan):
     print(f"\n{len(plan['actions'])} to change, {plan['leavers']} of them leavers.")
     if plan["blocked"]:
         print(f"STOPPED: {plan['blocked']}")
+
+
+def short(value):
+    """Managers are stored as a full path. People only need the name."""
+    return (value or "(empty)").split(",OU=")[0].removeprefix("CN=")
 
 
 def report(failed):
