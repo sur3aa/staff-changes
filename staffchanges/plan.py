@@ -89,6 +89,9 @@ def make_plan(people, seen, accounts, rules, today, new_dn, hr_problems=(), allo
 
     taken = {a.username.lower() for a in accounts}
     gone = {p.staff_id for p in people.values() if p.last_day and p.last_day < today}
+    # Hired again, but not here yet. Their account still works, so it waits for the day itself.
+    waiting = {sid for sid, p in people.items()
+               if sid not in gone and sid in by_id and by_id[sid].in_leavers and p.start > today}
     dns = {sid: a.dn for sid, a in by_id.items()}
 
     for sid, person in sorted(people.items()):
@@ -101,6 +104,9 @@ def make_plan(people, seen, accounts, rules, today, new_dn, hr_problems=(), allo
                 kept = account.groups - rules.managed
                 if kept:
                     notes.append(f"{account.username} is leaving but is still in {names(kept)}. Remove by hand")
+            continue
+        if sid in waiting:
+            notes.append(f"{account.username} comes back on {person.start}. Nothing is changed until then")
             continue
         if not account:
             if person.start > today + timedelta(days=rules.days_before_start):
@@ -127,13 +133,13 @@ def make_plan(people, seen, accounts, rules, today, new_dn, hr_problems=(), allo
     # Managers come last, because a new starter's manager may be a new starter too.
     pending = {a.staff_id: a for a in changes}
     for sid, person in sorted(people.items()):
-        if sid not in dns or sid in gone or sid in doubled:
+        if sid not in dns or sid in gone | waiting | doubled:
             continue
         account = by_id.get(sid)
         old = account.attrs.get("manager") if account else None
         if not person.manager_id:
             new = None
-        elif person.manager_id in gone or person.manager_id not in dns or person.manager_id in doubled:
+        elif person.manager_id not in dns or person.manager_id in gone | waiting | doubled:
             problems.append(f"{person.name}'s manager ({person.manager_id}) has left or has no account")
             continue
         else:
