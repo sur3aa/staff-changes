@@ -4,6 +4,7 @@ import os
 
 import pytest
 from ldap3 import MODIFY_ADD
+from ldap3.core.exceptions import LDAPException
 
 from staffchanges.__main__ import connect, main
 from staffchanges.directory import Changed
@@ -118,3 +119,11 @@ def test_more_people_than_one_answer_holds(ad):
         ad.create(f"CN=Load {n},{ad.staff}", {"sAMAccountName": f"load{n}", "employeeID": str(50000 + n),
                                               "userAccountControl": "514"})
     assert len(ad.accounts()) == 1050
+
+
+def test_a_server_it_does_not_trust_gets_no_password(monkeypatch):
+    """A certificate from someone else stops it before it signs in."""
+    import certifi
+    monkeypatch.setenv("AD_CA_FILE", certifi.where())
+    with pytest.raises(LDAPException, match="certificate"):
+        connect()
