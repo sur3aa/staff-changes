@@ -4,9 +4,9 @@
 
 ![Omar moves from Finance to Sales: two groups go, two arrive](img/plan.png)
 
-Someone moves from Finance to Sales. They get the Sales folders the same day, because they ask. Nobody asks for the Finance folders to be taken away.
+A Python tool that keeps Active Directory in step with HR's staff list. It works out what should change for starters, movers and leavers, including the old access that people usually keep when they change teams. You read the plan, then carry it out, and you can undo it.
 
-This tool compares a staff list from HR with Active Directory and shows what should change for starters, movers and leavers. You read the plan, then carry it out. If it was wrong, you can take it back.
+Seven of its 26 tests run against a live Samba domain controller. It hasn't been run against a Windows server yet.
 
 ```console
 $ python -m staffchanges plan example/day2.csv --rules example/rules.toml --today 2026-06-15
