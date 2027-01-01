@@ -1,0 +1,7 @@
+staff_id,first,last,department,title,manager_id,start,last_day
+1001,Huda,Salem,Finance,Finance Manager,,2026-01-05,
+1002,Omar,Khalil,Sales,Account Manager,1003,2026-02-02,
+1003,Grace,O'Brien,Sales,Sales Manager,,2026-01-05,
+1004,Zoë,Martin,Sales,Account Manager,1003,2026-03-02,2026-06-12
+1005,Adam,Lee,IT,Support Engineer,,2026-04-06,
+1006,Adam,Lee,Finance,Accountant,1001,2026-06-15,

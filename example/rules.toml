@@ -1,0 +1,15 @@
+# The tool only ever adds or removes the groups named in this file.
+everyone = ["All Staff"]
+
+# More leavers than this in one go needs someone to say the exact number.
+max_leavers = 3
+days_before_start = 7
+
+[departments.Finance]
+groups = ["Finance Files", "Invoices App"]
+
+[departments.Sales]
+groups = ["Sales Files", "CRM App"]
+
+[departments.IT]
+groups = ["IT Files", "Ticket System"]

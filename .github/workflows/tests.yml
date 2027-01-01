@@ -1,0 +1,31 @@
+name: tests
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements-dev.txt
+      - name: The decisions, with no directory
+        run: pytest -q tests/test_plan.py
+      - name: Start a real domain controller
+        run: |
+          echo "127.0.0.1 dc1.lab.test" | sudo tee -a /etc/hosts
+          bash lab/up.sh
+      - name: The tool, against the domain
+        run: |
+          set -a; . lab/env; set +a
+          pytest -q tests/test_domain.py
+      - if: failure()
+        run: docker compose -f lab/compose.yml logs | tail -60
+        env: { ADMIN_PASSWORD: x, TOOL_PASSWORD: x }
+      - name: Known security problems in the packages
+        run: pipx run pip-audit -r requirements.txt

@@ -1,0 +1,12 @@
+services:
+  dc1:
+    build: .
+    hostname: dc1
+    privileged: true   # Samba stores Windows permissions in a place ordinary containers can't write
+    environment: [ADMIN_PASSWORD, TOOL_PASSWORD]
+    ports: ["127.0.0.1:6360:636"]
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /var/lib/samba/private/tls/ca.pem && bash -c '</dev/tcp/127.0.0.1/636'"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
