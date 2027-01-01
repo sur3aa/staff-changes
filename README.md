@@ -6,7 +6,7 @@
 
 A Python tool that keeps Active Directory in step with HR's staff list. It works out what should change for starters, movers and leavers, including the old access that people usually keep when they change teams. You read the plan, then carry it out, and you can undo it.
 
-Seven of its 26 tests run against a live Samba domain controller. It hasn't been run against a Windows server yet.
+Eight of its 30 tests run against a live Samba domain controller. It hasn't been run against a Windows server yet.
 
 ```console
 $ python -m staffchanges plan example/day2.csv --rules example/rules.toml --today 2026-06-15
@@ -44,6 +44,7 @@ Saved to staff.plan.json. Nothing has been changed.
 | Two people called Adam Lee | It matches on staff id, never on the name |
 | Someone was given extra access by hand | It lists it and leaves it. It only touches groups named in the rules |
 | Security switched an account off | It stays off, even if the staff list says the person still works here |
+| Someone is hired again, starting next month | Their old account stays off until the first day |
 | The tool's own account is stolen | It has rights on three folders and can't touch administrators. The server enforces that |
 
 ## Trying it
@@ -65,9 +66,9 @@ The settings are `AD_HOST`, `AD_PORT`, `AD_BASE`, `AD_USER`, `AD_PASSWORD` and `
 
 ## How it's tested
 
-19 tests cover the decisions, with no directory at all. Another 7 run against a live domain controller on every push. They hire five people, move one, lose one, take it all back, try a stale plan, try to make the tool an administrator, and load 1,050 accounts.
+22 tests cover the decisions, with no directory at all. Another 8 run against a live domain controller on every push. They hire five people, move one, lose one, take it all back, bring a manager back with their team, try a stale plan, try to make the tool an administrator, and load 1,050 accounts.
 
-I also broke the tool on purpose to see whether the tests would notice. Overwriting without checking, trusting any certificate, and leaving old groups behind were each caught.
+Then [`tests/break_it.py`](tests/break_it.py) breaks the tool on purpose, 28 ways, one at a time: overwriting without checking, trusting any certificate, leaving old groups behind. The tests have to notice every one. The first time, they missed five.
 
 ## Where it stands
 

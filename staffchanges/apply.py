@@ -8,9 +8,12 @@ from .directory import Changed
 
 def apply(directory, actions, journal):
     """Returns the people it couldn't finish. One person's failure doesn't stop the rest."""
-    failed = []
+    failed, moved = [], {}
     for a in actions:
-        dn = a["dn"]
+        dn, changes = a["dn"], a["changes"]
+        if "manager" in changes:
+            # A manager who came back a moment ago has a new address. The plan only knows the old one.
+            changes = {**changes, "manager": [moved.get(m, m) for m in changes["manager"]]}
 
         def done(step, **more):
             # Written straight away. If the power goes, the journal still matches the directory.
@@ -19,12 +22,12 @@ def apply(directory, actions, journal):
 
         try:
             if a["kind"] == "start":
-                directory.create(dn, {k: str(new) for k, (_, new) in a["changes"].items()})
+                directory.create(dn, {k: str(new) for k, (_, new) in changes.items()})
                 done("create")
-            elif a["changes"]:
+            elif changes:
                 # For a leaver this is the switch-off, so it comes before any tidying up.
-                directory.modify(dn, a["changes"])
-                done("modify", changes=a["changes"])
+                directory.modify(dn, changes)
+                done("modify", changes=changes)
             for g in a["remove"]:
                 directory.drop(dn, g)
                 done("drop", group=g)
@@ -33,6 +36,7 @@ def apply(directory, actions, journal):
                 done("join", group=g)
             if a["move_to"]:
                 old, dn = dn, directory.move(dn, a["move_to"])
+                moved[old] = dn
                 done("move", was=old, to=a["move_to"])
         except (Changed, LDAPException) as e:
             failed.append((a["who"], str(e)))

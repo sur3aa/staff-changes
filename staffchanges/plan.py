@@ -89,7 +89,7 @@ def make_plan(people, seen, accounts, rules, today, new_dn, hr_problems=(), allo
 
     taken = {a.username.lower() for a in accounts}
     gone = {p.staff_id for p in people.values() if p.last_day and p.last_day < today}
-    # Hired again, but not here yet. Their account still works, so it waits for the day itself.
+    # Hired again, but not here yet. Their old password would let them in, so wait for the day itself.
     waiting = {sid for sid, p in people.items()
                if sid not in gone and sid in by_id and by_id[sid].in_leavers and p.start > today}
     dns = {sid: a.dn for sid, a in by_id.items()}
