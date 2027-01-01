@@ -80,6 +80,16 @@ def test_coming_back_gets_the_same_account(tmp_path):
     assert a.changes["userAccountControl"] == [514, 512]
 
 
+def test_coming_back_later_changes_nothing_until_that_day(tmp_path):
+    """Hired again, starting next month. Their old sign-in mustn't work until then."""
+    gone = account(*OMAR[:4], set(), on=False, leavers=True)
+    boss = account("2", "Huda", "Salem", "Sales", {"All Staff", "CRM App"})
+    rows = "1,Omar,Khalil,Finance,Clerk,2,{},\n2,Huda,Salem,Sales,Clerk,,2026-01-05,\n"
+    p = plan(tmp_path, rows.format("2026-06-16"), [gone, boss])
+    assert not p.actions and "comes back on 2026-06-16" in p.notes[0]
+    assert [a.kind for a in plan(tmp_path, rows.format("2026-06-15"), [gone, boss]).actions] == ["return"]
+
+
 def test_someone_switched_off_in_staff_stays_off(tmp_path):
     """Security may have done that by hand. The staff list isn't a reason to undo it."""
     assert not plan(tmp_path, ROW, [account(*OMAR, on=False)]).actions

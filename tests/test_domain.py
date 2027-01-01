@@ -66,6 +66,30 @@ def test_two_days_at_a_small_company(ad, tmp_path):
     assert json.loads(plan.read_text(encoding="utf-8"))["actions"] == []
 
 
+def test_a_manager_and_their_team_come_back_together(ad, tmp_path):
+    """Coming back moves the manager's account, so its address changes halfway through the plan."""
+    head = "staff_id,first,last,department,title,manager_id,start,last_day\n"
+    staff = tmp_path / "staff.csv"
+
+    def on(day, *rows):
+        staff.write_text(head + "\n".join(rows) + "\n", encoding="utf-8")
+        return go(tmp_path, str(staff), day, day)
+
+    on("2026-06-01", "1,Huda,Salem,Finance,Manager,,2026-06-01,", "2,Omar,Khalil,Finance,Clerk,1,2026-06-01,",
+       "3,Adam,Lee,Finance,Clerk,,2026-06-01,")
+    on("2026-07-01", "1,Huda,Salem,Finance,Manager,,2026-06-01,2026-06-30",
+       "2,Omar,Khalil,Finance,Clerk,,2026-06-01,2026-06-30", "3,Adam,Lee,Finance,Clerk,,2026-06-01,")
+    before = people(ad)
+    _, journal = on("2026-08-01", "1,Huda,Salem,Finance,Manager,,2026-08-01,", "2,Omar,Khalil,Finance,Clerk,3,2026-08-01,",
+                    "3,Adam,Lee,Finance,Clerk,1,2026-06-01,")
+    now = people(ad)
+    assert now["omar.khalil"].attrs["manager"] == now["adam.lee"].dn
+    assert now["adam.lee"].attrs["manager"] == now["huda.salem"].dn
+    assert not any(a.in_leavers for a in now.values())
+    assert main(["undo", str(journal)]) == 0
+    assert people(ad) == before
+
+
 def test_undo_puts_everything_back(ad, tmp_path):
     go(tmp_path, "example/day1.csv", "2026-06-10", "one")
     before = people(ad)
