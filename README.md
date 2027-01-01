@@ -2,6 +2,8 @@
 
 [![tests](https://github.com/sur3aa/staff-changes/actions/workflows/tests.yml/badge.svg)](https://github.com/sur3aa/staff-changes/actions/workflows/tests.yml)
 
+![Omar moves from Finance to Sales: two groups go, two arrive](img/plan.png)
+
 Someone moves from Finance to Sales. They get the Sales folders the same day, because they ask. Nobody asks for the Finance folders to be taken away.
 
 This tool compares a staff list from HR with Active Directory and shows what should change for starters, movers and leavers. You read the plan, then carry it out. If it was wrong, you can take it back.
