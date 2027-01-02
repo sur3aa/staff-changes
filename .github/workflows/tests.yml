@@ -33,3 +33,17 @@ jobs:
         env: { ADMIN_PASSWORD: x, TOOL_PASSWORD: x }
       - name: Known security problems in the packages
         run: pipx run pip-audit -r requirements.txt
+
+  # What a visitor would type, copied out of the README, so the two can't drift apart.
+  readme:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12" }
+      - name: Do exactly what the README says
+        run: |
+          sed -n '/^## Trying it/,/^You.*settings\|^It deletes/p' README.md | sed -n 's/^\$ //p' > readme.sh
+          test -s readme.sh
+          bash -ex readme.sh
