@@ -53,6 +53,7 @@ def test_last_day_is_still_a_working_day(tmp_path):
     assert not plan(tmp_path, ROW.strip() + "2026-06-15\n", [account(*OMAR)]).actions
     [a] = plan(tmp_path, ROW.strip() + "2026-06-14\n", [account(*OMAR)]).actions
     assert a.kind == "leave" and a.changes == {"userAccountControl": [512, 514]} and a.move_to == "leavers"
+    assert a.remove == ["All Staff", "Finance Files"]
 
 
 def test_a_finished_leaver_is_left_alone(tmp_path):
@@ -80,6 +81,16 @@ def test_coming_back_gets_the_same_account(tmp_path):
     assert a.changes["userAccountControl"] == [514, 512]
 
 
+def test_coming_back_later_changes_nothing_until_that_day(tmp_path):
+    """Hired again, starting next month. Their old sign-in mustn't work until then."""
+    gone = account(*OMAR[:4], set(), on=False, leavers=True)
+    boss = account("2", "Huda", "Salem", "Sales", {"All Staff", "CRM App"})
+    rows = "1,Omar,Khalil,Finance,Clerk,2,{},\n2,Huda,Salem,Sales,Clerk,,2026-01-05,\n"
+    p = plan(tmp_path, rows.format("2026-06-16"), [gone, boss])
+    assert not p.actions and "comes back on 2026-06-16" in p.notes[0]
+    assert [a.kind for a in plan(tmp_path, rows.format("2026-06-15"), [gone, boss]).actions] == ["return"]
+
+
 def test_someone_switched_off_in_staff_stays_off(tmp_path):
     """Security may have done that by hand. The staff list isn't a reason to undo it."""
     assert not plan(tmp_path, ROW, [account(*OMAR, on=False)]).actions
@@ -98,8 +109,18 @@ def test_new_starter_is_switched_off_and_not_early(tmp_path):
 
 
 def test_repeated_staff_id_uses_neither_row(tmp_path):
-    p = plan(tmp_path, ROW + ROW.replace("Finance", "Sales"), [account(*OMAR)])
+    p = plan(tmp_path, ROW.replace("Finance", "Sales") + ROW, [account(*OMAR)])
     assert not p.actions and "more than once" in p.problems[0]
+
+
+def test_two_accounts_with_one_staff_id_are_both_left_alone(tmp_path):
+    p = plan(tmp_path, ROW.replace("Finance", "Sales"), [account(*OMAR), account(*OMAR, title="Boss")])
+    assert not p.actions and "two accounts share staff id 1" in p.problems[0]
+
+
+def test_a_department_nobody_wrote_rules_for_is_a_question(tmp_path):
+    p = plan(tmp_path, ROW.replace("Finance", "Finanse"), [account(*OMAR)])
+    assert not p.actions and "'Finanse'" in p.problems[0]
 
 
 def test_new_starter_can_report_to_a_new_starter(tmp_path):
@@ -109,9 +130,10 @@ def test_new_starter_can_report_to_a_new_starter(tmp_path):
 
 
 def test_manager_who_left_is_reported(tmp_path):
-    p = plan(tmp_path, "1,Omar,Khalil,Finance,Clerk,2,2026-01-05,\n2,Huda,Salem,Sales,Boss,,2026-01-05,2026-06-01\n",
-             [account(*OMAR)])
-    assert not p.actions and "manager (2)" in p.problems[0]
+    rows = "1,Omar,Khalil,Finance,Clerk,2,2026-01-05,\n2,Huda,Salem,Sales,Boss,,2026-01-05,2026-06-01\n"
+    for huda in ([], [account("2", "Huda", "Salem", "Sales", set(), on=False, leavers=True)]):
+        p = plan(tmp_path, rows, [account(*OMAR), *huda])
+        assert not p.actions and "manager (2)" in p.problems[0]
 
 
 @pytest.mark.parametrize("first,last,expected", [
